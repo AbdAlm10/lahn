@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لحن — موسيقى وفيديو بلا VPN</title>
+<meta name="description" content="استمع وشاهد ونزّل من يوتيوب، يعمل في الخلفية وبلا VPN، على الويب والآيفون والأندرويد.">
+<meta name="theme-color" content="#0c0a0e">
+<style>
+  :root { --bg:#0c0a0e; --surface:#1c1820; --text:#f2f0f5; --dim:#b2acba; --faint:#827c8c; --accent:#ff3048; --line:rgba(255,255,255,.08); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.7 system-ui, "Segoe UI", Tahoma, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+  header { padding: 18px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; }
+  .dot { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
+
+  .hero { padding: 70px 0 60px; text-align: center; position: relative; }
+  .hero::before { content: ""; position: absolute; inset: -40px 10% auto; height: 360px; z-index: -1;
+    background: radial-gradient(closest-side, rgba(255,48,72,.28), transparent); filter: blur(30px); }
+  h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.2; font-weight: 900; }
+  .lead { color: var(--dim); font-size: 19px; margin: 16px auto 30px; max-width: 560px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; border-radius: 999px; font-weight: 800; }
+  .btn.main { background: var(--text); color: var(--bg); }
+  .btn.ghost { background: rgba(255,255,255,.1); }
+  .btn.off { opacity: .45; pointer-events: none; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  h2 { font-size: 26px; font-weight: 900; margin-bottom: 18px; }
+  section { padding: 40px 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border-radius: 14px; padding: 22px; border: 1px solid var(--line); }
+  .card h3 { font-size: 20px; margin: 10px 0 4px; }
+  .card p, .card li { color: var(--dim); font-size: 15px; }
+  .card ol { padding-inline-start: 20px; margin: 10px 0 18px; }
+  .card .btn { padding: 9px 18px; font-size: 14px; }
+  .ico { font-size: 28px; }
+
+  .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .feat { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 12px; background: rgba(255,255,255,.04); }
+  .feat b { display: block; }
+  .feat span { color: var(--faint); font-size: 14px; }
+
+  footer { color: var(--faint); font-size: 14px; text-align: center; padding: 40px 0 50px; border-top: 1px solid var(--line); margin-top: 30px; }
+
+  .rise { opacity: 0; transform: translateY(24px); transition: opacity .6s, transform .6s; }
+  .rise.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .rise { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+<header class="wrap"><div class="logo"><span class="dot">♪</span>لحن</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>كل موسيقى يوتيوب.<br>بلا VPN.</h1>
+    <p class="lead">استمع، شاهد، ونزّل الصوت والفيديو بكل الدقات. يعمل في الخلفية ويوفّر بياناتك.</p>
+    <div class="row">
+      <a class="btn main" id="web-btn" href="#">افتح نسخة الويب</a>
+      <a class="btn ghost" href="#versions">كل النسخ</a>
+    </div>
+  </div>
+
+  <section id="versions" class="rise">
+    <h2>النسخ</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="ico">🌐</div>
+        <h3>الويب</h3>
+        <p>يفتح على أي متصفح، بلا تثبيت.</p>
+        <ol><li>افتح الرابط</li><li>ابحث وشغّل</li></ol>
+        <a class="btn ghost" data-link="web" href="#">افتح</a>
+      </div>
+      <div class="card">
+        <div class="ico">📱</div>
+        <h3>الآيفون</h3>
+        <p>تطبيق ويب يُثبَّت على الشاشة الرئيسية ويعمل في الخلفية.</p>
+        <ol><li>افتح الرابط في Safari</li><li>زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»</li></ol>
+        <a class="btn ghost" data-link="web" href="#">افتح في Safari</a>
+      </div>
+      <div class="card">
+        <div class="ico">🤖</div>
+        <h3>الأندرويد</h3>
+        <p>تطبيق كامل: تشغيل في الخلفية، تحكم من شاشة القفل، وتنزيل مباشر إلى الجهاز.</p>
+        <ol><li>نزّل ملف APK</li><li>افتحه واسمح بالتثبيت</li></ol>
+        <a class="btn ghost" data-link="apk" href="#">تنزيل APK</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="rise">
+    <h2>ماذا يفعل</h2>
+    <div class="feats">
+      <div class="feat"><span class="ico">🔓</span><div><b>بلا VPN</b><span>يعمل في سوريا مباشرة</span></div></div>
+      <div class="feat"><span class="ico">🎧</span><div><b>في الخلفية</b><span>والشاشة مقفلة</span></div></div>
+      <div class="feat"><span class="ico">⬇️</span><div><b>تنزيل صوت</b><span>جودة عادية أو عالية</span></div></div>
+      <div class="feat"><span class="ico">🎬</span><div><b>تنزيل فيديو</b><span>من 144p حتى 4K</span></div></div>
+      <div class="feat"><span class="ico">📉</span><div><b>يوفّر البيانات</b><span>نحو 0.35 MB للدقيقة</span></div></div>
+      <div class="feat"><span class="ico">📻</span><div><b>راديو تلقائي</b><span>أغانٍ مشابهة بلا توقف</span></div></div>
+      <div class="feat"><span class="ico">🎤</span><div><b>الكلمات</b><span>تتحرك مع الأغنية</span></div></div>
+      <div class="feat"><span class="ico">🕘</span><div><b>سجلك محفوظ</b><span>دخول بحساب Google فقط</span></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>لحن — مشروع مفتوح المصدر. غير تابع لـ YouTube أو Google.</footer>
+
+<script>
+  // Fill these when the web version and the APK are online.
+  const LINKS = {
+    web: "",
+    apk: "https://github.com/AbdAlm10/lahn/releases/latest",
+  };
+  for (const a of document.querySelectorAll("[data-link], #web-btn")) {
+    const url = LINKS[a.dataset.link || "web"];
+    if (url) a.href = url;
+    else { a.classList.add("off"); a.textContent = "قريبًا"; }
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.15 });
+  document.querySelectorAll(".rise").forEach((el) => io.observe(el));
+</script>
+</body>
+</html>

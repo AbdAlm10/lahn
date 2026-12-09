@@ -1,0 +1,15 @@
+node_modules/
+.venv/
+*.log
+.env
+.env.*
+app/android/
+app/ios/
+app/dist/
+app/.expo/
+*.apk
+*.aab
+*.jks
+*.keystore
+**/android/build/
+.claude/

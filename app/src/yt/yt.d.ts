@@ -1,0 +1,14 @@
+export const MEDIA_HEADERS: Record<string, string>;
+export const CHUNK: number;
+export function thumb(id: string, size?: "small" | "medium" | "large"): string;
+export function search(query: string, hl?: string): Promise<{ id: string; title: string; author: string; duration: number }[]>;
+export function info(id: string): Promise<any>;
+export function pickAudio(inf: any, quality?: "low" | "high", opt?: { opus?: boolean }): any;
+export function videoChoices(inf: any): any[];
+export function singleVariantMaster(masterText: string, height: number, rewrite?: (u: string) => string): { text: string; height: number };
+export function rangeUrl(url: string, start: number, end: number): string;
+export type YtTrack = { id: string; title: string; author: string; duration: number };
+export type YtPlaylist = { id: string; title: string; author: string; count: number; cover: string };
+export function searchPlaylists(query: string, hl?: string): Promise<YtPlaylist[]>;
+export function playlist(id: string, hl?: string): Promise<{ id: string; title: string; author: string; tracks: YtTrack[] }>;
+export function radio(videoId: string, hl?: string): Promise<YtTrack[]>;

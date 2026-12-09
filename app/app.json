@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "لحن",
+    "slug": "lahn",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0f0f12",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.lahn",
+      "infoPlist": { "UIBackgroundModes": ["audio"] }
+    },
+    "android": {
+      "package": "app.lahn",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f0f12",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "لحن",
+      "shortName": "لحن",
+      "themeColor": "#0f0f12",
+      "backgroundColor": "#0f0f12",
+      "output": "single"
+    },
+    "plugins": [
+      ["expo-audio", { "enableBackgroundPlayback": true }],
+      ["expo-video", { "supportsBackgroundPlayback": true, "supportsPictureInPicture": true }],
+      "@react-native-google-signin/google-signin",
+      "./plugins/withMavenMirror"
+    ]
+  }
+}
