@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cover.webp" alt="صدى" width="100%">
+  <img src="docs/images/cover.webp" alt="صدى: الأغنية بتضوّي الشاشة كلها" width="100%">
 </p>
 
 <div dir="rtl">
