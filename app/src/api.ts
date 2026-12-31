@@ -5,15 +5,14 @@ import { settings, type Track } from "./store";
 export type VideoChoice = { height: number; fps: number; container: string; size: number };
 export type Info = Track & { audio: { low: number; high: number }; video: VideoChoice[] };
 
-/** Web always goes through the server; Android only when one is set in Settings. */
+/** The web and Windows versions ask the engine on this device (desktop/engine.js), at the
+ *  page's own address; Android talks to YouTube itself unless an address is set. */
 export function viaServer() {
   return Platform.OS === "web" || !!settings.get().server.trim();
 }
 
 function base() {
-  const s = settings.get().server.trim().replace(/\/+$/, "");
-  if (s) return s;
-  return process.env.EXPO_PUBLIC_SERVER || ""; // web: same origin as the page
+  return Platform.OS === "web" ? "" : settings.get().server.trim().replace(/\/+$/, "");
 }
 
 function withKey(path: string) {
@@ -156,11 +155,12 @@ export async function downloadParts(id: string, kind: "audio" | "video", opt: { 
   };
 }
 
-/** Server-side download job (web). Resolves with the file URL. */
+/** Downloads through the engine. It either saves the file on this device (`saved`) or
+ *  leaves it for the browser to fetch (`url`). */
 export async function serverDownload(
   id: string, kind: "audio" | "video", opt: { quality?: "low" | "high"; height?: number },
   onProgress: (p: number, merging: boolean) => void,
-): Promise<string> {
+): Promise<{ saved?: string; url: string }> {
   const { id: job } = await getJson<{ id: string }>("/api/jobs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -168,12 +168,22 @@ export async function serverDownload(
   });
   for (;;) {
     await new Promise((r) => setTimeout(r, 1000));
-    const s = await getJson<{ status: string; done: number; total: number; error?: string }>(`/api/jobs/${job}`);
+    const s = await getJson<{ status: string; done: number; total: number; error?: string; saved?: string }>(`/api/jobs/${job}`);
     if (s.status === "error") throw new Error(s.error || "فشل التنزيل");
     onProgress(s.total ? s.done / s.total : 0, s.status === "merging");
-    if (s.status === "ready") return withKey(`/api/jobs/${job}/file`);
+    if (s.status === "ready") return { saved: s.saved, url: withKey(s.saved ? savedPath(s.saved) : `/api/jobs/${job}/file`) };
   }
 }
+
+const savedPath = (name: string) => `/api/file?name=${encodeURIComponent(name)}`;
+const savedName = (uri: string) => new URLSearchParams(uri.split("?")[1]).get("name") || "";
+
+/** Which of these saved files are gone from the downloads folder. */
+export async function missingFiles(uris: string[]): Promise<string[]> {
+  const have = new Set(await getJson<string[]>("/api/files"));
+  return uris.filter((u) => !have.has(savedName(u)));
+}
+export const revealFile = (uri: string) => getJson(`/api/reveal?name=${encodeURIComponent(savedName(uri))}`, { method: "POST" });
 
 export const thumb = yt.thumb;
 

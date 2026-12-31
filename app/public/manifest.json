@@ -1,11 +1,11 @@
 {
-  "name": "لحن",
-  "short_name": "لحن",
+  "name": "صدى",
+  "short_name": "صدى",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f12",
-  "theme_color": "#0f0f12",
+  "background_color": "#08080a",
+  "theme_color": "#08080a",
   "icons": [{ "src": "/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
 }

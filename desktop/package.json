@@ -1,0 +1,61 @@
+{
+  "name": "sada",
+  "productName": "صدى",
+  "version": "1.0.0",
+  "description": "صدى: مشغّل موسيقى وفيديو",
+  "author": "AbdAlm10",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "build": "npm --prefix ../app run build:web && node sync.mjs",
+    "web": "node web.js",
+    "app": "electron .",
+    "dist": "npm run build && electron-builder --win"
+  },
+  "build": {
+    "appId": "app.sada",
+    "productName": "Sada",
+    "electronLanguages": [
+      "ar",
+      "en-US"
+    ],
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "engine.js",
+      "local.js",
+      "icon.png",
+      "bundle/**",
+      "!node_modules/**"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      }
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "shortcutName": "صدى",
+      "artifactName": "Sada-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Sada-Portable-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

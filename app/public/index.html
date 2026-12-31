@@ -3,25 +3,80 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>لحن</title>
-    <meta name="theme-color" content="#0f0f12" />
+    <title>صدى</title>
+    <meta name="theme-color" content="#08080a" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="preload" href="/fonts/readex-pro-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="لحن" />
+    <meta name="apple-mobile-web-app-title" content="صدى" />
     <style>
-      html, body, #root { height: 100%; margin: 0; background: #0f0f12; }
-      body { overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+      /* Readex Pro for everything you read, Reem Kufi for the name. */
+      @font-face { font-family: "Readex Pro"; font-weight: 160 700; font-display: swap; src: url(/fonts/readex-pro-arabic-wght-normal.woff2) format("woff2"); unicode-range: U+60C, U+61B, U+61F, U+621-63A, U+640-656, U+660-671, U+6A1, U+6A4, U+6BA, U+2010, U+FD3E-FD3F; }
+      @font-face { font-family: "Readex Pro"; font-weight: 160 700; font-display: swap; src: url(/fonts/readex-pro-latin-ext-wght-normal.woff2) format("woff2"); unicode-range: U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1D4, U+1E6-1E7, U+1FA-21B, U+259, U+1E08-1E09, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+20A1-20BD; }
+      @font-face { font-family: "Readex Pro"; font-weight: 160 700; font-display: swap; src: url(/fonts/readex-pro-latin-wght-normal.woff2) format("woff2"); unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122; }
+      @font-face { font-family: "Reem Kufi"; font-weight: 400 700; font-display: swap; src: url(/fonts/reem-kufi-arabic-wght-normal.woff2) format("woff2"); unicode-range: U+60C, U+61B, U+61F, U+621-63A, U+640-656, U+660-671, U+2010; }
+      @font-face { font-family: "Reem Kufi"; font-weight: 400 700; font-display: swap; src: url(/fonts/reem-kufi-latin-wght-normal.woff2) format("woff2"); unicode-range: U+D, U+20-7E, U+A0-FF; }
+
+      /* The accent is the light of what is playing: src/ui/light.web.ts changes it. */
+      @property --accent { syntax: "<color>"; inherits: true; initial-value: #ffc08a; }
+      :root { --accent: #ffc08a; transition: --accent 1.2s ease-out; color-scheme: dark; }
+      html, body, #root { height: 100%; margin: 0; background: #08080a; }
+      body { overflow: hidden; font-family: "Readex Pro", "Segoe UI", Tahoma, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
       #root { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+      ::selection { background: var(--accent); color: #08080a; }
+      input { caret-color: var(--accent); }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border: 3px solid transparent; background-clip: content-box; border-radius: 10px; }
+      ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.36); }
+      @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; } }
+      :focus { outline: none; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      input:focus-visible { outline: none; }
+      [data-field]:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+      [data-press] { transition: background-color .16s ease-out, transform .16s cubic-bezier(.2,.8,.2,1), opacity .16s ease-out; }
+      [data-press]:active { transform: scale(.97); }
+
+      /* Windows: the title strip moves the window, what's on it still clicks. */
+      [data-drag] { -webkit-app-region: drag; }
+      [data-drag] [tabindex], [data-drag] input, [data-nodrag] { -webkit-app-region: no-drag; }
+
+      /* A card lit by its own picture. */
+      [data-lit] { transition: opacity .3s ease-out; opacity: 0; }
+      [data-card]:hover [data-lit], [data-card]:focus-visible [data-lit] { opacity: .85; }
+      [data-card] [data-go] { opacity: 0; transform: translateY(6px); transition: opacity .18s ease-out, transform .22s cubic-bezier(.2,.8,.2,1); }
+      [data-card]:hover [data-go], [data-card]:focus-visible [data-go] { opacity: 1; transform: none; }
+
+      [data-line] { transition: opacity .45s ease-out, filter .45s ease-out; }
+      [data-lines]:hover [data-line] { filter: none !important; }
+      [data-stage] { animation: stage .42s cubic-bezier(.16,1,.3,1); }
+      [data-sheet] { animation: sheet .24s cubic-bezier(.16,1,.3,1); }
+      @keyframes stage { from { opacity: 0; transform: translateY(28px) scale(.985); } }
+      @keyframes sheet { from { opacity: 0; transform: translateY(12px); } }
+
+      [data-sk] { animation: sk 1.4s ease-in-out infinite alternate; }
+      @keyframes sk { from { opacity: .5; } to { opacity: 1; } }
+
+      /* Full screen: everything but the picture leaves when the mouse rests. */
+      [data-chrome] { transition: opacity .35s ease-out; }
+      html[data-idle] { cursor: none; }
+      html[data-idle] [data-chrome] { opacity: 0; pointer-events: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, :root { animation: none !important; transition-duration: .01ms !important; }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        [data-glass] { backdrop-filter: none !important; background-color: #17171b !important; }
+      }
     </style>
   </head>
   <body>
-    <noscript>فعّل JavaScript لاستخدام لحن.</noscript>
+    <noscript>فعّل JavaScript لاستخدام صدى.</noscript>
     <div id="root"></div>
     <script>
-      if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
     </script>
   </body>
 </html>

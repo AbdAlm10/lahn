@@ -35,9 +35,13 @@ export type Settings = {
   audio: "low" | "high";
   /** Video playback height (downloads pick their own). */
   videoHeight: number;
-  /** Optional server for when YouTube can't be reached directly. Web always uses one. */
+  /** Android: an optional address of a shared صدى (desktop/web.js) for when YouTube can't be reached directly. */
   server: string;
   key: string;
+  /** Cinematic lighting: moves with the sound, stays calm, or off. */
+  light: "live" | "calm" | "off";
+  /** 0..1; computers only (phones have buttons for it). */
+  volume: number;
 };
 
 export const settings = createStore<Settings>("settings", {
@@ -45,6 +49,8 @@ export const settings = createStore<Settings>("settings", {
   videoHeight: 360,
   server: "",
   key: "",
+  light: "live",
+  volume: 1,
 });
 
 export type Track = { id: string; title: string; author: string; duration: number };
@@ -60,5 +66,5 @@ export function toggleLike(t: Track) {
   liked.set((l) => (l.some((x) => x.id === t.id) ? l.filter((x) => x.id !== t.id) : [{ ...t, at: Date.now() }, ...l]));
 }
 
-export type Download =Track & { uri: string; kind: "audio" | "video"; height?: number; at: number };
+export type Download = Track & { uri: string; kind: "audio" | "video"; height?: number; at: number };
 export const downloads = createStore<Download[]>("downloads", []);

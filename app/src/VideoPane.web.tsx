@@ -1,23 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { videoSource } from "./api";
-import { getPlayer, next, videoPosition } from "./player";
+import { attachVideo, getPlayer, next, videoPosition } from "./player";
 import { settings } from "./store";
+import { setVideo } from "./ui/light";
+import { toggleFull } from "./ui/full";
 
-// Safari (iPhone) plays HLS itself; other browsers get hls.js, loaded only when a
-// video is first opened (about 170 KB once, then cached).
-const HLS_JS = "https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.light.min.js";
-let hlsLoad: Promise<any> | null = null;
-function loadHls() {
-  hlsLoad ??= new Promise((ok, fail) => {
-    const s = document.createElement("script");
-    s.src = HLS_JS;
-    s.onload = () => ok((window as any).Hls);
-    s.onerror = fail;
-    document.head.appendChild(s);
-  });
-  return hlsLoad;
-}
-
+/** The picture only: the player bar controls it, and its frames light the room. */
 export default function VideoPane({ id }: { id: string }) {
   const height = settings.use().videoHeight;
   const ref = useRef<HTMLVideoElement>(null);
@@ -28,34 +16,50 @@ export default function VideoPane({ id }: { id: string }) {
     let live = true;
     const v = ref.current!;
     const start = getPlayer().position;
+    setErr("");
     const go = () => {
       if (start > 1) v.currentTime = start;
       v.play().catch(() => {});
     };
+    const fail = (m: string) => {
+      if (!live) return;
+      setErr(m);
+      videoPosition(v.currentTime, false);
+    };
     videoSource(id, height)
       .then(async (src) => {
-        if (!live) return;
-        if (v.canPlayType("application/vnd.apple.mpegurl")) {
+        // Safari plays HLS itself; everywhere else hls.js does (its own file, loaded once).
+        if (/Apple/.test(navigator.vendor)) {
           v.src = src;
           v.addEventListener("loadedmetadata", go, { once: true });
-        } else {
-          const Hls = await loadHls();
-          if (!live) return;
-          hls = new Hls({ maxBufferLength: 30 });
-          hls.loadSource(src);
-          hls.attachMedia(v);
-          hls.on(Hls.Events.MANIFEST_PARSED, go);
+          return;
         }
+        const { default: Hls } = await import("hls.js/light");
+        if (!live) return;
+        hls = new Hls({ maxBufferLength: 30 });
+        hls.loadSource(src);
+        hls.attachMedia(v);
+        hls.on(Hls.Events.MANIFEST_PARSED, go);
+        hls.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && fail("تعذّر تشغيل الفيديو. جرّب جودة أخرى أو ارجع إلى الصوت."));
       })
-      .catch((e) => setErr(e.message));
-    const onTime = () => videoPosition(v.currentTime, !v.paused);
+      .catch((e) => fail(e.message));
+    const report = () => videoPosition(v.currentTime, !v.paused, !v.paused && v.readyState < 3);
+    const events = ["timeupdate", "play", "pause", "waiting", "playing", "seeked"];
+    events.forEach((e) => v.addEventListener(e, report));
     const onEnd = () => next(true);
-    v.addEventListener("timeupdate", onTime);
     v.addEventListener("ended", onEnd);
+    setVideo(v);
+    attachVideo({
+      toggle: () => (v.paused ? v.play().catch(() => {}) : v.pause()),
+      seek: (sec) => (v.currentTime = sec),
+      volume: (x) => (v.volume = x),
+    });
     return () => {
       live = false;
-      v.removeEventListener("timeupdate", onTime);
+      events.forEach((e) => v.removeEventListener(e, report));
       v.removeEventListener("ended", onEnd);
+      setVideo(null);
+      attachVideo(null);
       hls?.destroy();
       v.removeAttribute("src");
       v.load();
@@ -63,9 +67,10 @@ export default function VideoPane({ id }: { id: string }) {
   }, [id, height]);
 
   return (
-    <div style={{ width: "100%", aspectRatio: "16 / 9", background: "#000", position: "relative" }}>
-      <video ref={ref} controls playsInline style={{ width: "100%", height: "100%" }} />
-      {err ? <div style={{ position: "absolute", inset: 0, color: "#f88", display: "grid", placeItems: "center" }}>{err}</div> : null}
+    <div style={{ width: "100%", aspectRatio: "16 / 9", background: "#000", position: "relative", borderRadius: "inherit", overflow: "hidden" }}>
+      <video ref={ref} playsInline style={{ width: "100%", height: "100%", display: "block" }}
+        onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play().catch(() => {}) : e.currentTarget.pause())} onDoubleClick={toggleFull} />
+      {err ? <div role="alert" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.7)", color: "#ff9a8f", display: "grid", placeItems: "center", textAlign: "center", padding: 24, font: '500 15px "Readex Pro"', direction: "rtl" }}>{err}</div> : null}
     </div>
   );
 }

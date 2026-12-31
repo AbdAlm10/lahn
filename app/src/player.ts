@@ -2,7 +2,8 @@ import { Platform } from "react-native";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { useSyncExternalStore } from "react";
 import { audioSource, radio } from "./api";
-import { addHistory, type Track } from "./store";
+import { addHistory, settings, type Track } from "./store";
+import { setLive, sound } from "./ui/light";
 import { thumb } from "./yt/yt.js";
 
 type State = {
@@ -19,11 +20,12 @@ type State = {
   local: boolean;
   shuffle: boolean;
   repeat: "off" | "all" | "one";
-  /** Full-screen "Now playing". */
+  /** Full-screen "Now playing", and what is open beside the picture there. */
   expanded: boolean;
+  panel: "lyrics" | "queue" | "none";
 };
 
-let state: State = { track: null, queue: [], playing: false, loading: false, position: 0, duration: 0, error: "", video: false, local: false, shuffle: false, repeat: "off", expanded: false };
+let state: State = { track: null, queue: [], playing: false, loading: false, position: 0, duration: 0, error: "", video: false, local: false, shuffle: false, repeat: "off", expanded: false, panel: "lyrics" };
 const subs = new Set<() => void>();
 function set(p: Partial<State>) {
   state = { ...state, ...p };
@@ -32,7 +34,20 @@ function set(p: Partial<State>) {
 export function usePlayer() {
   return useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => state, () => state);
 }
+/** One value of the player: the component re-renders only when that value changes (the
+ *  position alone changes twice a second). */
+export function usePlayerValue<T extends string | number | boolean | null | undefined | Track>(pick: (s: State) => T): T {
+  return useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => pick(state), () => pick(state));
+}
 export const getPlayer = () => state;
+
+/** While the video shows, it is what plays: the pane hands over its controls. */
+type VideoControls = { toggle: () => void; seek: (sec: number) => void; volume: (v: number) => void };
+let videoControls: VideoControls | null = null;
+export function attachVideo(c: VideoControls | null) {
+  videoControls = c;
+  c?.volume(settings.get().volume);
+}
 
 let player: AudioPlayer | null = null;
 let modeSet = false;
@@ -41,12 +56,15 @@ let loadToken = 0;
 function ensure() {
   if (player) return player;
   player = createAudioPlayer(null, { updateInterval: 500 });
+  if (canListen) (player as any).addListener("audioSampleUpdate", (s: any) => sound(s.channels[0].frames, player?.volume ?? 1));
   player.addListener("playbackStatusUpdate", (s: any) => {
+    if (state.video) return; // the video reports for itself
     set({
       playing: !!s.playing,
       position: s.currentTime || 0,
       duration: s.duration || state.duration,
-      loading: state.loading && !s.isLoaded ? true : !!s.isBuffering && !s.playing,
+      loading: state.loading && !s.isLoaded && !s.error ? true : !!s.isBuffering && !s.playing,
+      ...(s.error ? { error: "تعذّر تشغيل هذا المقطع، جرّب غيره" } : null),
     });
     if (s.didJustFinish) {
       if (state.repeat === "one") {
@@ -56,6 +74,35 @@ function ensure() {
     }
   });
   return player;
+}
+
+// The light follows the sound. Safari is left out: there, listening in would stop the
+// music when the phone locks.
+const canListen = Platform.OS === "web" && !/Apple/.test(navigator.vendor);
+function applySettings() {
+  const { light, volume } = settings.get();
+  setLive(light === "live");
+  if (!player || Platform.OS !== "web") return;
+  if (canListen) (player as any).setAudioSamplingEnabled(light === "live");
+  if (canListen || volume < 1) player.volume = volume;
+}
+settings.ready.then(applySettings);
+
+export function setLight(light: "live" | "calm" | "off") {
+  settings.set((s) => ({ ...s, light }));
+  applySettings();
+}
+export function setVolume(volume: number) {
+  volume = Math.min(1, Math.max(0, volume));
+  settings.set((s) => ({ ...s, volume }));
+  if (player) player.volume = volume;
+  videoControls?.volume(volume);
+}
+let loud = 1;
+export function toggleMute() {
+  const v = settings.get().volume;
+  if (v) loud = v;
+  setVolume(v ? 0 : loud);
 }
 
 async function audioMode() {
@@ -101,6 +148,7 @@ export async function play(t: Track, queue?: Track[], localUri?: string) {
       return;
     }
     p.replace(src);
+    applySettings(); // a new source is a new audio element on the web
     p.play();
     lockScreen(t);
   } catch (e: any) {
@@ -109,12 +157,16 @@ export async function play(t: Track, queue?: Track[], localUri?: string) {
 }
 
 export function toggle() {
-  if (!player || !state.track) return;
+  if (!state.track) return;
+  if (state.video && videoControls) return videoControls.toggle();
+  if (!player) return;
   state.playing ? player.pause() : player.play();
 }
 
 export function seek(sec: number) {
-  player?.seekTo(sec);
+  sec = Math.min(Math.max(0, sec), state.duration || sec);
+  if (state.video && videoControls) videoControls.seek(sec);
+  else player?.seekTo(sec);
   set({ position: sec });
 }
 
@@ -139,9 +191,13 @@ export function playAt(t: Track) {
 }
 
 export const setQueue = (q: Track[]) => set({ queue: q });
-export const setShuffle =(on: boolean) => set({ shuffle: on });
+export const setShuffle = (on: boolean) => set({ shuffle: on });
 export const cycleRepeat = () => set({ repeat: state.repeat === "off" ? "all" : state.repeat === "all" ? "one" : "off" });
-export const setExpanded = (on: boolean) => set({ expanded: on });
+export function setExpanded(on: boolean, panel?: State["panel"]) {
+  set({ expanded: on, ...(panel ? { panel } : null) });
+  if (!on) setVideo(false); // nothing to look at any more: keep only the sound
+}
+export const setPanel = (panel: State["panel"]) => set({ panel });
 
 export function prev() {
   if (state.position > 5) return seek(0);
@@ -153,17 +209,18 @@ export function prev() {
 /** Switch between sound only (cheap) and the video. Keeps the position. */
 export function setVideo(on: boolean) {
   if (on === state.video || !state.track) return;
-  const at = player?.currentTime || state.position;
   if (on) {
+    const at = player?.currentTime || state.position;
     player?.pause();
-    set({ video: true, position: at });
+    set({ video: true, position: at, loading: true, error: "" });
   } else {
+    const at = state.position;
     set({ video: false });
-    play(state.track).then(() => player?.seekTo(at));
+    play(state.track, state.queue).then(() => seek(at));
   }
 }
 
 /** The video pane reports its position back so sound-only resumes there. */
-export function videoPosition(sec: number, playing: boolean) {
-  set({ position: sec, playing });
+export function videoPosition(sec: number, playing: boolean, loading = false) {
+  set({ position: sec, playing, loading });
 }

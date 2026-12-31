@@ -16,7 +16,7 @@ const GL = "US";
 
 export const MEDIA_HEADERS = { "User-Agent": UA };
 
-let visitor = null; // { value, at }
+let visitor = null; // { value, at, good }
 
 async function getVisitor() {
   if (visitor && Date.now() - visitor.at < 6 * 3600e3) return visitor.value;
@@ -24,8 +24,26 @@ async function getVisitor() {
   const txt = await r.text();
   const j = JSON.parse(txt.replace(/^\)\]\}'/, ""));
   const value = j?.[0]?.[2]?.[0]?.[0]?.[13] || "";
-  visitor = { value, at: Date.now() };
+  visitor = { value, at: Date.now(), good: false };
   return value;
+}
+
+/** Start over with a new anonymous session (after YouTube refused this one's URLs). */
+export function renewSession() {
+  visitor = null;
+}
+
+// Measured 2026-12-31: about 3 sessions in 8 get URLs that answer 403 past the first MiB,
+// for every video and for as long as the session lives. One byte from further in tells.
+async function sessionWorks(inf) {
+  const f = [...inf.audio, ...inf.video].find((x) => x.size > 2 * CHUNK);
+  if (!f) return null; // too short to tell
+  try {
+    const r = await fetch(rangeUrl(f.url, f.size - 1, f.size - 1), { headers: MEDIA_HEADERS });
+    return r.status !== 403;
+  } catch {
+    return null;
+  }
 }
 
 function text(t) {
@@ -209,6 +227,18 @@ async function playerWith(id, c) {
  * URLs are bound to the IP that asked and expire after ~6 h.
  */
 export async function info(id) {
+  for (let attempt = 0; ; attempt++) {
+    const inf = await infoOnce(id);
+    const used = visitor;
+    if (!used || used.good || attempt >= 5) return inf;
+    const works = await sessionWorks(inf);
+    if (works) used.good = true;
+    if (works !== false) return inf;
+    if (visitor === used) renewSession();
+  }
+}
+
+async function infoOnce(id) {
   let j = await playerWith(id, CLIENTS.VISIONOS);
   if (j?.playabilityStatus?.status !== "OK") {
     const alt = await playerWith(id, CLIENTS.IOS_PRODUCER).catch(() => null);

@@ -1,39 +1,45 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
-import { playlist, radio, searchCached, searchPlaylists, type Playlist } from "../api";
-import { play } from "../player";
+import { useEffect, useState, type ReactNode } from "react";
+import { Image, Platform, Pressable, ScrollView, View } from "react-native";
+import { missingFiles, playlist, radio, revealFile, searchCached, searchPlaylists, thumb, type Playlist } from "../api";
+import { getPlayer, play, setExpanded, toggle, usePlayerValue } from "../player";
 import { downloads, history, liked, type Track } from "../store";
-import { useTasks } from "../downloader";
+import { cancelDownload, useTasks } from "../downloader";
 import SignIn from "../SignIn";
+import { setArt } from "./light";
 import { go, useRoute } from "./nav";
-import { Art, Card, Chip, Empty, Hover, PlaylistCard, QuickPicks, Shelf, SongRow, s, useWide } from "./parts";
+import { Art, Card, CardsWait, Chip, Empty, IconBtn, Like, Pill, PlaylistCard, QuickPicks, RowsWait, Shelf, SongRow, Wait, isWeb, s, useGutter, useWide } from "./parts";
 import Icon from "./Icon";
-import { C, R } from "./theme";
+import { Text } from "./Text";
+import { SettingsPage } from "./settings";
+import { C, R, css, data } from "./theme";
 
-/** Moods (ytm-rs's chips). YouTube Music's own mood pages are closed in Syria, so each
- *  one is a search on regular YouTube. */
-export const MOODS: { label: string; q: string }[] = [
-  { label: "طاقة", q: "أغاني حماسية" },
-  { label: "استرخاء", q: "موسيقى هادئة" },
-  { label: "تمارين", q: "workout music" },
-  { label: "رومانسي", q: "أغاني رومانسية" },
-  { label: "حزين", q: "أغاني حزينة" },
-  { label: "حفلات", q: "أغاني حفلات" },
-  { label: "تركيز", q: "موسيقى للدراسة والتركيز" },
-  { label: "نوم", q: "موسيقى للنوم" },
-  { label: "طرب", q: "طرب أصيل" },
-  { label: "دبكة", q: "دبكات" },
+/** Moods. YouTube Music's own mood pages are closed in Syria, so each one is a search on
+ *  regular YouTube. `hue` is the light it gives off. */
+export const MOODS: { label: string; q: string; hue: number }[] = [
+  { label: "طاقة", q: "أغاني حماسية", hue: 48 },
+  { label: "استرخاء", q: "موسيقى هادئة", hue: 190 },
+  { label: "تمارين", q: "workout music", hue: 28 },
+  { label: "رومانسي", q: "أغاني رومانسية", hue: 5 },
+  { label: "حزين", q: "أغاني حزينة", hue: 255 },
+  { label: "حفلات", q: "أغاني حفلات", hue: 335 },
+  { label: "تركيز", q: "موسيقى للدراسة والتركيز", hue: 155 },
+  { label: "نوم", q: "موسيقى للنوم", hue: 280 },
+  { label: "طرب", q: "طرب أصيل", hue: 75 },
+  { label: "دبكة", q: "دبكات", hue: 125 },
 ];
 
 const SHELVES = [
-  { strap: "كلاسيكيات من كل جيل", title: "روائع الطرب", q: "روائع الطرب العربي" },
-  { strap: "الأكثر استماعًا", title: "أغاني عربية جديدة", q: "أغاني عربية جديدة" },
-  { strap: "للأوقات الهادئة", title: "أجواء هادئة", q: "موسيقى هادئة عربية" },
+  { title: "روائع الطرب", q: "روائع الطرب العربي" },
+  { title: "أغاني عربية جديدة", q: "أغاني عربية جديدة" },
+  { title: "أجواء هادئة", q: "موسيقى هادئة عربية" },
 ];
+
+const OFFLINE = "تأكد من الإنترنت، أو من الـVPN إن كان يوتيوب محجوبًا عندك.";
 
 function useLoad<T>(f: () => Promise<T>, deps: any[]) {
   const [v, setV] = useState<T | null>(null);
   const [err, setErr] = useState("");
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
     setV(null);
@@ -42,23 +48,41 @@ function useLoad<T>(f: () => Promise<T>, deps: any[]) {
     return () => {
       live = false;
     };
-  }, deps);
-  return { v, err };
+  }, [...deps, round]);
+  return { v, err, retry: () => setRound((r) => r + 1) };
 }
 
-function Page({ children }: { children: React.ReactNode }) {
+/** Until something plays, the page's main picture lights the room. */
+function useRoomLight(id?: string) {
+  useEffect(() => {
+    if (id && !getPlayer().track) setArt(id);
+  }, [id]);
+}
+
+function Page({ children }: { children: ReactNode }) {
+  // Room at the end for the glass player bar floating over it.
+  const bar = usePlayerValue((p) => !!p.track);
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ paddingBottom: useWide() ? (bar ? 140 : 40) : 24 }} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );
 }
 
+function Failed({ retry }: { retry: () => void }) {
+  return <Empty text="ما قدرنا نوصل ليوتيوب" hint={OFFLINE} action="حاول مرة ثانية" onAction={retry} />;
+}
+
+function Title({ children }: { children: string }) {
+  const g = useGutter();
+  return <Text accessibilityRole="header" style={[s.h1, { paddingHorizontal: g, marginTop: 6 }]}>{children}</Text>;
+}
+
 function Chips({ active }: { active?: string }) {
-  const wide = useWide();
+  const g = useGutter();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: wide ? 24 : 16, paddingTop: 6, flexDirection: "row-reverse", flexGrow: 1 }}>
+      contentContainerStyle={{ gap: 8, paddingHorizontal: g, paddingVertical: 8, flexDirection: "row-reverse", flexGrow: 1 }}>
       {MOODS.map((m) => (
         <Chip key={m.label} label={m.label} on={active === m.label} onPress={() => go({ page: "mood", title: m.label, q: m.q })} />
       ))}
@@ -66,27 +90,85 @@ function Chips({ active }: { active?: string }) {
   );
 }
 
-function PlaylistShelf({ strap, title, q }: { strap?: string; title: string; q: string }) {
-  const { v } = useLoad(() => searchPlaylists(q), [q]);
-  if (!v?.length) return null;
+function PlaylistShelf({ title, q }: { title: string; q: string }) {
+  const { v, err } = useLoad(() => searchPlaylists(q), [q]);
+  if (err || (v && !v.length)) return null;
   return (
-    <Shelf title={title} strap={strap}>
-      {v.slice(0, 10).map((p) => <PlaylistCard key={p.id} p={p} />)}
+    <Shelf key={v ? "ready" : "wait"} title={title}>
+      {v ? v.slice(0, 12).map((p: Playlist) => <PlaylistCard key={p.id} p={p} />) : <CardsWait />}
     </Shelf>
   );
 }
 
+/** The opening shot: the last song (or the first pick), its picture melting into the room. */
+function Hero({ t, list }: { t: Track | null; list: Track[] }) {
+  const wide = useWide();
+  const g = useGutter();
+  const current = usePlayerValue((p) => p.track?.id === t?.id && !!t);
+  const playing = usePlayerValue((p) => p.playing);
+  const h = 330;
+  const press = () => (current ? toggle() : t && play(t, list.length > 1 ? list : undefined));
+  return (
+    <View style={{ height: h, marginTop: wide ? 4 : 0, marginHorizontal: wide ? g : 0, justifyContent: "flex-end" }}>
+      {t ? (
+        <View style={[{ position: "absolute", top: 0, bottom: wide ? 0 : 100, left: 0, right: wide ? "30%" : 0, borderRadius: wide ? R.panel : 0, overflow: "hidden" },
+          css({ maskImage: wide ? "linear-gradient(to right, #000 48%, transparent 98%)" : "linear-gradient(#000 30%, transparent 98%)" })]}>
+          <HeroPicture id={t.id} />
+        </View>
+      ) : null}
+      <View style={{ alignSelf: "flex-end", width: wide ? "46%" : "100%", paddingHorizontal: wide ? 0 : g, paddingBottom: wide ? 26 : 4 }}>
+        {t ? (
+          <Text accessibilityRole="header" numberOfLines={wide ? 3 : 2}
+            style={[{ color: C.text, fontSize: wide ? 33 : 23, lineHeight: wide ? 48 : 34, fontWeight: "600", textAlign: "right", writingDirection: "rtl" }, css({ textWrap: "balance", textShadow: "0 2px 24px rgba(0,0,0,.55)" })]}>{t.title}</Text>
+        ) : <View style={{ alignItems: "flex-end", gap: 14 }}><Wait w="90%" h={30} /><Wait w="60%" h={30} /></View>}
+        {t ? <Text style={[s.sub, { fontSize: 15, lineHeight: 26, marginTop: 4 }]} numberOfLines={1}>{t.author}</Text> : null}
+        {t ? (
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10, marginTop: wide ? 20 : 12 }}>
+            <Pill primary icon={current && playing ? "pause" : "play"} label={current && playing ? "إيقاف مؤقت" : "تشغيل"} onPress={press} />
+            <Pill icon="lyrics" label="الكلمات" onPress={() => { if (!current) press(); setExpanded(true, "lyrics"); }} />
+            <Like t={t} size={22} />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function HeroPicture({ id }: { id: string }) {
+  const [sharp, setSharp] = useState("");
+  useEffect(() => {
+    let live = true;
+    const u = `https://i.ytimg.com/vi/${id}/hq720.jpg`;
+    setSharp("");
+    Image.getSize(u, (w) => live && w > 320 && setSharp(u), () => {});
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return <Image source={{ uri: sharp || thumb(id, "medium") }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />;
+}
+
 export function Home() {
   const h = history.use();
-  const seed = h[0];
-  const { v: picks } = useLoad(() => (seed ? radio(seed.id) : searchCached("أغاني عربية")), [seed?.id ?? ""]);
+  // The picks come from the last song when the page opened: they must not reshuffle under
+  // the finger each time something plays.
+  const [seed, setSeed] = useState<string | null>(null);
+  useEffect(() => {
+    history.ready.then(() => setSeed(history.get()[0]?.id ?? ""));
+  }, []);
+  const { v: picks, err, retry } = useLoad(() => (seed === null ? new Promise<Track[]>(() => {}) : seed ? radio(seed) : searchCached("أغاني عربية")), [seed]);
+  const hero = h[0] ?? picks?.[0] ?? null;
+  useRoomLight(hero?.id);
+  if (err && !h.length) return <Page><Failed retry={retry} /></Page>;
   return (
     <Page>
+      <Hero t={hero} list={h[0] ? [] : picks ?? []} />
+      <View style={{ height: 22 }} />
       <Chips />
-      {picks ? <QuickPicks tracks={picks.slice(0, 16)} /> : <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} />}
+      {err ? <Failed retry={retry} /> : <QuickPicks tracks={picks ? picks.filter((t) => t.id !== seed).slice(0, 16) : null} onMore={moreHandler} />}
       {h.length > 2 ? (
         <Shelf title="استمع مرة أخرى">
-          {h.slice(0, 12).map((t) => <Card key={t.id} id={t.id} title={t.title} sub={t.author} size={150} onPress={() => play(t, h)} />)}
+          {h.slice(1, 13).map((t) => <Card key={t.id} id={t.id} title={t.title} sub={t.author} onPress={() => play(t, h)} />)}
         </Shelf>
       ) : null}
       {SHELVES.map((x) => <PlaylistShelf key={x.q} {...x} />)}
@@ -96,155 +178,176 @@ export function Home() {
 
 export function Explore() {
   const wide = useWide();
+  const g = useGutter();
   return (
     <Page>
-      <Text style={[s.h2, { paddingHorizontal: wide ? 24 : 16, marginTop: 14 }]}>المزاج والأنواع</Text>
-      <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: 10, padding: wide ? 24 : 16 }}>
-        {MOODS.map((m, i) => (
-          <Hover key={m.label} onPress={() => go({ page: "mood", title: m.label, q: m.q })}
-            style={{ width: wide ? 180 : "47%", paddingVertical: 16, paddingHorizontal: 14, borderRadius: R.card, backgroundColor: C.surface, borderRightWidth: 5, borderRightColor: `hsl(${(i * 37) % 360},70%,55%)` }}>
-            <Text style={[s.title, { fontSize: 15 }]}>{m.label}</Text>
-          </Hover>
+      <Title>المزاج</Title>
+      <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: 12, paddingHorizontal: g, paddingTop: 14 }}>
+        {MOODS.map((m) => (
+          <Pressable key={m.label} accessibilityRole="button" {...data("press")} onPress={() => go({ page: "mood", title: m.label, q: m.q })}
+            style={[{ flexGrow: 1, flexBasis: wide ? "18%" : "46%", height: wide ? 128 : 96, justifyContent: "flex-end", padding: 16, borderRadius: 20, overflow: "hidden", backgroundColor: `hsl(${m.hue},38%,20%)` },
+              css({ backgroundColor: "rgba(255,255,255,.05)", backgroundImage: `radial-gradient(130% 150% at 0% 0%, oklch(.66 .15 ${m.hue} / .85), oklch(.42 .11 ${m.hue + 18} / .5) 48%, transparent 100%)` })]}>
+            <Text style={{ color: C.text, fontSize: 18, lineHeight: 28, fontWeight: "600", textAlign: "right" }}>{m.label}</Text>
+          </Pressable>
         ))}
       </View>
       <PlaylistShelf title="أشهر قوائم التشغيل" q="top arabic songs playlist" />
+      <PlaylistShelf title="من سوريا" q="أغاني سورية" />
     </Page>
   );
 }
 
 export function SearchPage({ q }: { q: string }) {
   const wide = useWide();
-  const { v: songs, err } = useLoad(() => searchCached(q), [q]);
+  const g = useGutter();
+  const { v: songs, err, retry } = useLoad(() => searchCached(q), [q]);
   const { v: lists } = useLoad(() => searchPlaylists(q), [q]);
   const top = songs?.[0];
+  useRoomLight(top?.id);
+  if (err) return <Page><Failed retry={retry} /></Page>;
+  if (songs && !songs.length) return <Page><Empty text={`ما لقينا شي لـ«${q}»`} hint="جرّب اسم الفنان لحاله، أو اكتبه بلغة ثانية." /></Page>;
   return (
     <Page>
-      {err ? <Empty text={err} /> : !songs ? <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} /> : !songs.length ? <Empty text="لا نتائج" /> : (
-        <View style={{ flexDirection: wide ? "row-reverse" : "column", gap: 24, paddingHorizontal: wide ? 24 : 12, marginTop: 14 }}>
+      <View style={{ flexDirection: wide ? "row-reverse" : "column", gap: wide ? 32 : 16, paddingHorizontal: g, marginTop: 10 }}>
+        <View style={{ width: wide ? 380 : "100%" }}>
           {top ? (
-            <View style={{ width: wide ? 330 : "100%" }}>
-              <Text style={[s.h2, { marginBottom: 12 }]}>النتيجة الأولى</Text>
-              <Pressable onPress={() => play(top)} style={{ backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 12, padding: 16 }}>
-                <Art id={top.id} size={96} round={8} />
-                <Text style={[s.title, { fontSize: 22, fontWeight: "800", marginTop: 14 }]}>{top.title}</Text>
-                <Text style={[s.sub, { fontSize: 13 }]}>{top.author}</Text>
-                <View style={{ position: "absolute", left: 16, bottom: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: C.text, alignItems: "center", justifyContent: "center" }}>
-                  <Icon name="play" color={C.bg} size={26} />
-                </View>
-              </Pressable>
-            </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <Text style={[s.h2, { marginBottom: 8 }]}>الأغاني</Text>
-            {songs.slice(1, wide ? 8 : 6).map((t) => <SongRow key={t.id} t={t} list={songs} onMore={moreHandler} />)}
-          </View>
+            <Pressable onPress={() => play(top)} accessibilityRole="button" accessibilityLabel={`تشغيل ${top.title}`} {...data("press")}>
+              <TopPicture id={top.id} />
+              <Text style={[s.h2, { marginTop: 16 }]} numberOfLines={3}>{top.title}</Text>
+              <Text style={[s.sub, { fontSize: 14.5, lineHeight: 24 }]}>{top.author}</Text>
+            </Pressable>
+          ) : <Wait w="100%" h={214} round={18} />}
         </View>
-      )}
+        <View style={{ flex: wide ? 1 : undefined }}>
+          {songs ? songs.slice(1, wide ? 7 : 6).map((t) => <SongRow key={t.id} t={t} list={songs} onMore={moreHandler} />) : <RowsWait n={5} />}
+        </View>
+      </View>
       {lists?.length ? (
         <Shelf title="قوائم التشغيل">{lists.slice(0, 12).map((p) => <PlaylistCard key={p.id} p={p} />)}</Shelf>
       ) : null}
       {songs && songs.length > 8 ? (
-        <View style={{ paddingHorizontal: wide ? 24 : 12, marginTop: 26 }}>
-          <Text style={[s.h2, { marginBottom: 8 }]}>المزيد</Text>
-          {songs.slice(wide ? 8 : 6).map((t) => <SongRow key={t.id} t={t} list={songs} onMore={moreHandler} />)}
+        <View style={{ paddingHorizontal: g, marginTop: 30 }}>
+          <Text accessibilityRole="header" style={[s.h2, { marginBottom: 8 }]}>نتائج أكثر</Text>
+          {songs.slice(wide ? 7 : 6).map((t) => <SongRow key={t.id} t={t} list={songs} onMore={moreHandler} />)}
         </View>
       ) : null}
     </Page>
   );
 }
 
+function TopPicture({ id }: { id: string }) {
+  return (
+    <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 18, overflow: "hidden" }}>
+      <HeroPicture id={id} />
+      <View style={{ position: "absolute", left: 14, bottom: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: C.text, alignItems: "center", justifyContent: "center" }}>
+        <Icon name="play" color={C.bg} size={22} />
+      </View>
+    </View>
+  );
+}
+
 export function MoodPage({ title, q }: { title: string; q: string }) {
-  const { v: songs } = useLoad(() => searchCached(q), [q]);
+  const { v: songs, err, retry } = useLoad(() => searchCached(q), [q]);
   return (
     <Page>
+      <Title>{title}</Title>
       <Chips active={title} />
-      {songs ? <QuickPicks tracks={songs} title={title} /> : <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} />}
+      {err ? <Failed retry={retry} /> : <QuickPicks tracks={songs} title="أغاني" onMore={moreHandler} />}
       <PlaylistShelf title="قوائم تشغيل" q={q} />
     </Page>
   );
 }
 
-export function PlaylistPage({ id }: { id: string }) {
+export function PlaylistPage({ id, title }: { id: string; title?: string }) {
   const wide = useWide();
-  const { v, err } = useLoad(() => playlist(id), [id]);
-  if (err) return <Empty text={err} />;
-  if (!v) return <ActivityIndicator color={C.accent} style={{ marginTop: 40 }} />;
-  const cover = v.tracks[0]?.id;
-  const total = v.tracks.reduce((a, t) => a + t.duration, 0);
+  const g = useGutter();
+  const { v, err, retry } = useLoad(() => playlist(id), [id]);
+  if (err) return <Page><Failed retry={retry} /></Page>;
+  const cover = v?.tracks[0]?.id;
+  useRoomLight(cover);
+  const total = v?.tracks.reduce((a, t) => a + t.duration, 0) ?? 0;
+  const shuffled = () => {
+    const sh = [...v!.tracks];
+    for (let i = sh.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [sh[i], sh[j]] = [sh[j], sh[i]];
+    }
+    play(sh[0], sh);
+  };
+  const size = wide ? 196 : 180;
   return (
     <Page>
-      <View style={{ flexDirection: wide ? "row-reverse" : "column", alignItems: wide ? "flex-end" : "center", gap: 24, padding: wide ? 24 : 16 }}>
-        {cover ? <Art id={cover} size={wide ? 240 : 220} round={10} big /> : null}
+      <View style={{ flexDirection: wide ? "row-reverse" : "column", alignItems: "center", gap: wide ? 32 : 18, padding: g, paddingBottom: 26 }}>
+        {cover ? <Art id={cover} size={size} ratio={16 / 9} round={18} big /> : <Wait w={(size * 16) / 9} h={size} round={18} />}
         <View style={{ flex: wide ? 1 : undefined, alignItems: wide ? "flex-end" : "center" }}>
-          <Text style={[s.h2, { fontSize: wide ? 34 : 24, textAlign: wide ? "right" : "center" }]}>{v.title}</Text>
-          <Text style={[s.sub, { fontSize: 14, marginTop: 6 }]}>{v.author}</Text>
-          <Text style={[s.sub, { color: C.faint }]}>{v.tracks.length} أغنية • {Math.round(total / 60)} دقيقة</Text>
-          <View style={{ flexDirection: "row-reverse", gap: 10, marginTop: 16 }}>
-            <Pressable onPress={() => v.tracks[0] && play(v.tracks[0], v.tracks)} style={pill(true)}>
-              <Icon name="play" color={C.bg} size={20} /><Text style={{ color: C.bg, fontWeight: "700" }}>تشغيل</Text>
-            </Pressable>
-            <Pressable onPress={() => { const sh = [...v.tracks].sort(() => Math.random() - 0.5); sh[0] && play(sh[0], sh); }} style={pill(false)}>
-              <Icon name="shuffle" size={20} /><Text style={{ color: C.text, fontWeight: "700" }}>عشوائي</Text>
-            </Pressable>
-          </View>
+          <Text accessibilityRole="header" numberOfLines={3} style={{ color: C.text, fontSize: wide ? 30 : 23, lineHeight: wide ? 44 : 35, fontWeight: "600", textAlign: wide ? "right" : "center", writingDirection: "rtl" }}>{v?.title || title || ""}</Text>
+          {v ? <Text style={[s.sub, { fontSize: 14.5, lineHeight: 26, marginTop: 4 }]}>{[v.author, `${v.tracks.length} أغنية`, `${Math.round(total / 60)} دقيقة`].filter(Boolean).join(" • ")}</Text> : null}
+          {cover ? (
+            <View style={{ flexDirection: "row-reverse", gap: 10, marginTop: 18 }}>
+              <Pill primary icon="play" label="تشغيل" onPress={() => play(v!.tracks[0], v!.tracks)} />
+              <Pill icon="shuffle" label="عشوائي" onPress={shuffled} />
+            </View>
+          ) : null}
         </View>
       </View>
-      <View style={{ paddingHorizontal: wide ? 16 : 8 }}>
-        {v.tracks.map((t, i) => <SongRow key={t.id} t={t} list={v.tracks} index={i} onMore={moreHandler} />)}
+      <View style={{ paddingHorizontal: g - 10 }}>
+        {v ? v.tracks.map((t, i) => <SongRow key={t.id} t={t} list={v.tracks} index={i} onMore={moreHandler} />) : <RowsWait n={8} />}
+        {v && !v.tracks.length ? <Empty text="هذه القائمة فارغة أو خاصة" /> : null}
       </View>
     </Page>
   );
 }
 
-function pill(primary: boolean) {
-  return { flexDirection: "row-reverse" as const, alignItems: "center" as const, gap: 6, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, backgroundColor: primary ? C.text : C.chip };
-}
+const TABS = [["history", "السجل"], ["liked", "أغاني أعجبتني"], ["downloads", "التنزيلات"]] as const;
+const EMPTY = {
+  history: ["لسا ما سمعت شي", "كل أغنية بتشغّلها بتنحفظ هون، على هذا الجهاز فقط."],
+  liked: ["ما في أغاني محفوظة", "اضغط على القلب جنب أي أغنية لتلاقيها هون."],
+  downloads: ["ما في تنزيلات", "من قائمة أي أغنية اختر «تنزيل» واسمعها بلا إنترنت."],
+} as const;
 
 export function Library({ tab = "history" }: { tab?: "history" | "liked" | "downloads" }) {
-  const wide = useWide();
+  const g = useGutter();
   const h = history.use();
   const l = liked.use();
   const d = downloads.use();
-  const tasks = useTasks().filter((t) => t.status !== "done");
+  useEffect(() => {
+    // Files deleted from the folder leave the list too.
+    if (tab !== "downloads" || !isWeb || !d.length) return;
+    missingFiles(d.map((x) => x.uri)).then((gone) => gone.length && downloads.set((a) => a.filter((x) => !gone.includes(x.uri)))).catch(() => {});
+  }, [tab]);
   const list: Track[] = tab === "history" ? h : tab === "liked" ? l : d;
   return (
     <Page>
-      <View style={{ flexDirection: "row-reverse", gap: 8, paddingHorizontal: wide ? 24 : 16, paddingTop: 10 }}>
-        <Chip label="السجل" on={tab === "history"} onPress={() => go({ page: "library", tab: "history" })} />
-        <Chip label="أغاني أعجبتني" on={tab === "liked"} onPress={() => go({ page: "library", tab: "liked" })} />
-        <Chip label="التنزيلات" on={tab === "downloads"} onPress={() => go({ page: "library", tab: "downloads" })} />
+      <Title>المكتبة</Title>
+      <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingHorizontal: g, paddingTop: 10, paddingBottom: 14 }}>
+        {TABS.map(([k, label]) => <Chip key={k} label={label} on={tab === k} onPress={() => go({ page: "library", tab: k })} />)}
       </View>
-      {tab === "history" ? <View style={{ marginTop: 10 }}><SignIn /></View> : null}
-      {tab === "downloads" && tasks.length ? <DownloadTasks /> : null}
-      <View style={{ paddingHorizontal: wide ? 16 : 8, marginTop: 8 }}>
-        {list.length ? list.map((t: any, i) => (
-          tab === "downloads"
-            ? <Hover key={t.uri} style={s.row} onPress={() => play(t, d, t.uri)}>
-                <Art id={t.id} size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.title} numberOfLines={2}>{t.title}</Text>
-                  <Text style={s.sub}>{t.kind === "video" ? `فيديو ${t.height}p` : "صوت"} • على الجهاز</Text>
-                </View>
-              </Hover>
-            : <SongRow key={t.id} t={t} list={list} index={i} onMore={moreHandler} />
-        )) : <Empty text={tab === "history" ? "لم تستمع لشيء بعد" : tab === "liked" ? "اضغط ♡ على أي أغنية لتظهر هنا" : "لا توجد تنزيلات"} />}
+      {tab === "history" ? <SignIn /> : null}
+      {tab === "downloads" ? <DownloadTasks /> : null}
+      <View style={{ paddingHorizontal: g - 10 }}>
+        {!list.length ? <Empty text={EMPTY[tab][0]} hint={EMPTY[tab][1]} /> : tab !== "downloads"
+          ? list.map((t, i) => <SongRow key={t.id} t={t} list={list} index={i} onMore={moreHandler} />)
+          : d.map((t) => (
+              <SongRow key={t.uri} t={{ ...t, author: `${t.kind === "video" ? `فيديو ${t.height}p` : "صوت"} • ${t.author}` }} list={d}
+                right={isWeb ? <IconBtn name="folder" label="إظهار الملف في المجلد" color={C.dim} onPress={() => revealFile(t.uri).catch(() => {})} /> : <></>} />
+            ))}
       </View>
     </Page>
   );
 }
 
 function DownloadTasks() {
+  const g = useGutter();
   const tasks = useTasks().filter((t) => t.status !== "done");
-  const { cancelDownload } = require("../downloader");
   return (
-    <View style={{ paddingHorizontal: 16, marginTop: 10 }}>
+    <View style={{ paddingHorizontal: g }}>
       {tasks.map((t) => (
-        <View key={t.key} style={[s.row, { backgroundColor: C.surface, marginBottom: 6 }]}>
-          <Art id={t.track.id} size={44} />
+        <View key={t.key} style={[s.row, { backgroundColor: C.surface, marginBottom: 8 }]}>
+          <Art id={t.track.id} size={48} />
           <View style={{ flex: 1 }}>
-            <Text style={s.title} numberOfLines={2}>{t.track.title}</Text>
-            <Text style={[s.sub, t.status === "error" && { color: "#ff8a8a" }]}>
-              {t.status === "error" ? t.error : t.status === "merge" ? "دمج الصوت مع الفيديو" : `${Math.round(t.progress * 100)}%`}
+            <Text style={s.title} numberOfLines={1}>{t.track.title}</Text>
+            <Text style={[s.sub, t.status === "error" && { color: C.error }]}>
+              {t.status === "error" ? `توقف التنزيل: ${t.error}` : t.status === "merge" ? "عم يتجهّز الملف" : `${Math.round(t.progress * 100)}%`}
               {" • "}{t.choice.kind === "video" ? `فيديو ${t.choice.height}p` : "صوت"}
             </Text>
             {t.status === "run" ? (
@@ -253,7 +356,7 @@ function DownloadTasks() {
               </View>
             ) : null}
           </View>
-          <Pressable onPress={() => cancelDownload(t.key)} hitSlop={10}><Icon name="close" size={18} color={C.dim} /></Pressable>
+          {t.status === "error" || Platform.OS !== "web" ? <IconBtn name="close" label="إزالة" size={16} color={C.dim} onPress={() => cancelDownload(t.key)} /> : null}
         </View>
       ))}
     </View>
@@ -261,9 +364,10 @@ function DownloadTasks() {
 }
 
 /** Set by the shell: opens the song menu (download etc.). */
-export let moreHandler: (t: Track) => void = () => {};
+let openMenu: (t: Track) => void = () => {};
+export const moreHandler = (t: Track) => openMenu(t);
 export function setMoreHandler(f: (t: Track) => void) {
-  moreHandler = f;
+  openMenu = f;
 }
 
 export function Pages() {
@@ -273,10 +377,8 @@ export function Pages() {
     case "explore": return <Explore />;
     case "search": return <SearchPage q={r.q} />;
     case "mood": return <MoodPage title={r.title} q={r.q} />;
-    case "playlist": return <PlaylistPage id={r.id} />;
+    case "playlist": return <PlaylistPage id={r.id} title={r.title} />;
     case "library": return <Library tab={r.tab} />;
     case "settings": return <SettingsPage />;
   }
 }
-
-import { SettingsPage } from "./settings";

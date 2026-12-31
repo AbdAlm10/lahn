@@ -1,21 +1,25 @@
 {
   "expo": {
-    "name": "لحن",
-    "slug": "lahn",
-    "version": "0.1.0",
+    "name": "صدى",
+    "slug": "sada",
+    "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0f0f12",
+    "backgroundColor": "#08080a",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.lahn",
-      "infoPlist": { "UIBackgroundModes": ["audio"] }
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "android": {
       "package": "app.lahn",
       "adaptiveIcon": {
-        "backgroundColor": "#0f0f12",
+        "backgroundColor": "#08080a",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -24,17 +28,76 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "لحن",
-      "shortName": "لحن",
-      "themeColor": "#0f0f12",
-      "backgroundColor": "#0f0f12",
+      "name": "صدى",
+      "shortName": "صدى",
+      "themeColor": "#08080a",
+      "backgroundColor": "#08080a",
       "output": "single"
     },
     "plugins": [
-      ["expo-audio", { "enableBackgroundPlayback": true }],
-      ["expo-video", { "supportsBackgroundPlayback": true, "supportsPictureInPicture": true }],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
       "@react-native-google-signin/google-signin",
-      "./plugins/withMavenMirror"
+      "./plugins/withMavenMirror",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Readex Pro",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/readexpro-400.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/readexpro-500.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "./assets/fonts/readexpro-600.ttf",
+                    "weight": 600
+                  },
+                  {
+                    "path": "./assets/fonts/readexpro-700.ttf",
+                    "weight": 700
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Reem Kufi",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/reemkufi-600.ttf",
+                    "weight": 600
+                  }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": [
+              "./assets/fonts/readexpro-400.ttf",
+              "./assets/fonts/readexpro-500.ttf",
+              "./assets/fonts/readexpro-600.ttf",
+              "./assets/fonts/readexpro-700.ttf",
+              "./assets/fonts/reemkufi-600.ttf"
+            ]
+          }
+        }
+      ]
     ]
   }
 }

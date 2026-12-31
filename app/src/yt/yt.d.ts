@@ -3,6 +3,7 @@ export const CHUNK: number;
 export function thumb(id: string, size?: "small" | "medium" | "large"): string;
 export function search(query: string, hl?: string): Promise<{ id: string; title: string; author: string; duration: number }[]>;
 export function info(id: string): Promise<any>;
+export function renewSession(): void;
 export function pickAudio(inf: any, quality?: "low" | "high", opt?: { opus?: boolean }): any;
 export function videoChoices(inf: any): any[];
 export function singleVariantMaster(masterText: string, height: number, rewrite?: (u: string) => string): { text: string; height: number };

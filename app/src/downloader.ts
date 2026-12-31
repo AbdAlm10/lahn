@@ -26,6 +26,11 @@ function fileName(t: Track, c: Choice, ext: string) {
   return `${clean}${c.kind === "video" ? ` ${c.height}p` : ""}.${ext}`;
 }
 
+function keep({ id, title, author, duration }: Track, choice: Choice, uri: string) {
+  const height = choice.kind === "video" ? choice.height : undefined;
+  downloads.set((d) => [{ id, title, author, duration, uri, kind: choice.kind, height, at: Date.now() }, ...d.filter((x) => x.uri !== uri)]);
+}
+
 /** Can this build save files on its own? (Expo Go can't: it lacks the native part.) */
 export const canDownload = Platform.OS === "web" || !!LahnNative || viaServer();
 
@@ -36,8 +41,9 @@ export async function startDownload(track: Track, choice: Choice) {
   const opt = choice.kind === "video" ? { height: choice.height } : { quality: choice.quality };
   try {
     if (viaServer()) {
-      const url = await serverDownload(track.id, choice.kind, opt, (p, merging) => update(key, { progress: p, status: merging ? "merge" : "run" }));
-      if (Platform.OS === "web") {
+      const { url, saved } = await serverDownload(track.id, choice.kind, opt, (p, merging) => update(key, { progress: p, status: merging ? "merge" : "run" }));
+      if (Platform.OS === "web" && saved) keep(track, choice, url);
+      else if (Platform.OS === "web") {
         const a = document.createElement("a");
         a.href = url;
         a.download = "";
@@ -53,10 +59,7 @@ export async function startDownload(track: Track, choice: Choice) {
     if (!LahnNative) throw new Error("التنزيل يعمل في التطبيق المثبّت (APK)");
     const { parts, container, headers } = await downloadParts(track.id, choice.kind, opt);
     const uri = await LahnNative.download(key, parts, headers, fileName(track, choice, container), container, track.title, track.author);
-    downloads.set((d) => [
-      { ...track, uri, kind: choice.kind, height: choice.kind === "video" ? choice.height : undefined, at: Date.now() },
-      ...d,
-    ]);
+    keep(track, choice, uri);
     update(key, { progress: 1, status: "done" });
   } catch (e: any) {
     update(key, { status: "error", error: e?.message || "فشل التنزيل" });

@@ -37,11 +37,11 @@ export default function SignIn() {
   if (!accountsEnabled) return null;
   return (
     <div style={{ display: "flex", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", padding: "0 16px 6px", gap: 8 }}>
-      <span style={{ color: err ? "#f88" : "#9a9aa8", fontSize: 12, textAlign: "right" }}>
+      <span style={{ color: err ? "#ff9a8f" : "rgba(244,241,236,.74)", fontSize: 13, textAlign: "right" }}>
         {err || (user ? `السجل محفوظ في ${user.email}` : "سجّل الدخول لحفظ السجل")}
       </span>
       {user ? (
-        <button onClick={() => signOut()} style={{ background: "#2a2a33", color: "#f2f2f5", border: 0, borderRadius: 14, padding: "6px 12px" }}>خروج</button>
+        <button onClick={() => signOut()} style={{ background: "rgba(255,255,255,.09)", color: "#f4f1ec", border: 0, borderRadius: 18, padding: "8px 16px", font: "inherit" }}>خروج</button>
       ) : (
         <div ref={box} />
       )}
