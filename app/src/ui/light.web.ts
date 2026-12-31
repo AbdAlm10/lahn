@@ -68,6 +68,7 @@ export type Glow = {
   blur: number;
   /** Empty room around the picture for its light to spill into; 0 fills the canvas edge to edge. */
   spill: number;
+  /** Well above 1, bright oranges clip and turn olive. */
   light: number;
 };
 /** Where the page puts the canvas so that the picture inside it covers the box exactly. */
@@ -82,12 +83,12 @@ export function shine(el: HTMLCanvasElement, { ratio, blur, spill, light }: Glow
   el.height = TALL + spill * 2;
   const c = el.getContext("2d")!;
   // Older Safari can't blur in a canvas; there the page does it.
-  if (!("filter" in c)) el.style.filter = `blur(${blur * 9}px) saturate(1.6) brightness(${light})`;
+  if (!("filter" in c)) el.style.filter = `blur(${blur * 9}px) saturate(1.4) brightness(${light})`;
   const cut = H * ratio; // the middle of the frame, as wide as this box
   const over = spill ? 0 : blur * 2.5; // edge to edge: push the blurred border outside
   const paint = () => {
     c.clearRect(0, 0, el.width, el.height);
-    c.filter = `blur(${blur}px) saturate(1.6) brightness(${light})`;
+    c.filter = `blur(${blur}px) saturate(1.4) brightness(${light})`;
     c.drawImage(src, (W - cut) / 2, 0, cut, H, spill - over, spill - over, w + over * 2, TALL + over * 2);
   };
   paint();

@@ -15,7 +15,7 @@ export function Ambient({ strong }: { strong?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (mode === "off") return;
-    const a = shine(cv.current!, { ratio: 16 / 9, blur: 4, spill: 0, light: 1.35 });
+    const a = shine(cv.current!, { ratio: 16 / 9, blur: 4, spill: 0, light: 1 });
     const b = onPulse((at) => {
       const v = at(280);
       if (box.current) box.current.style.transform = `scale(${1 + v * 0.05})`;
@@ -27,7 +27,7 @@ export function Ambient({ strong }: { strong?: boolean }) {
       {mode !== "off" ? (
         <>
           <div ref={box} style={{ ...fill, inset: "-12%", willChange: "transform" }}>
-            <canvas ref={cv} style={{ width: "100%", height: "100%", opacity: strong ? 0.95 : 0.7, transition: "opacity .7s ease-out" }} />
+            <canvas ref={cv} style={{ width: "100%", height: "100%", opacity: strong ? 1 : 0.85, transition: "opacity .7s ease-out" }} />
           </div>
           {/* Light falls from above and dies toward the floor, where the text and controls are. */}
           <div style={{ ...fill, background: "radial-gradient(130% 110% at 50% -10%, rgba(8,8,10,.06) 0%, rgba(8,8,10,.46) 52%, rgba(8,8,10,.84) 100%)" }} />
@@ -54,7 +54,7 @@ export function Echo({ children, ratio = 1 }: { children: ReactNode; ratio?: num
   useEffect(() => {
     if (mode === "off") return;
     const rings = [...box.current!.children] as HTMLElement[];
-    const off = rings.map((r, i) => shine(r.firstElementChild as HTMLCanvasElement, { ratio, blur: RINGS[i][0], spill: SPILL, light: 1.4 }));
+    const off = rings.map((r, i) => shine(r.firstElementChild as HTMLCanvasElement, { ratio, blur: RINGS[i][0], spill: SPILL, light: 1.05 }));
     off.push(onPulse((at) => {
       rings.forEach((r, i) => {
         const [, size, power, late] = RINGS[i];

@@ -1,50 +1,56 @@
 <p align="center">
-  <img src="docs/images/cover.webp" alt="صدى: المشغّل مع الكلمات والإضاءة السينمائية" width="100%">
+  <img src="docs/images/cover.webp" alt="صدى" width="100%">
 </p>
 
 <div dir="rtl">
 
-# صدى
+<h2 align="center">الأغنية بتضوّي الشاشة كلها.</h2>
 
-مشغّل موسيقى وفيديو من يوتيوب، **بيشتغل كله على جهازك وبلا سيرفر**: برنامج ويندوز، ونسخة بالمتصفح، وتطبيق أندرويد.
+<p align="center">موسيقى وفيديو يوتيوب بمشغّل إلك أنت، على ويندوز والمتصفح وأندرويد.<br><b>صدى بياخد لون كل أغنية</b> وبيفرشه حواليك، وبيتحرك مع الصوت.</p>
 
-<p align="center"><img src="docs/images/home.webp" alt="الشاشة الرئيسية" width="100%"></p>
+## شوفه وهو شغّال
 
-## شو بيعمل
+<p align="center"><img src="docs/images/scene.webp" alt="كل أغنية بتبدّل لون الشاشة، والكلمات بتمشي معها" width="100%"></p>
 
-- إضاءة سينمائية: لون الأغنية أو الفيديو بينعكس على كل الشاشة وبيتحرك مع الصوت.
-- بحث واستماع ومشاهدة، وكلمات متزامنة.
-- تنزيل الصوت والفيديو (لحد 4K) على مجلد `Downloads/صدى` وتشغيلهم بلا إنترنت.
-- قوائم جاهزة: طرب، تركيز، نوم، ودبكة.
-- اختصارات لوحة مفاتيح (موجودة بالإعدادات).
+## جولة سريعة
 
-## التشغيل
+<p align="center"><img src="docs/images/lyrics.webp" alt="غنّي معها سطر بسطر: الكلمات بتمشي مع الصوت، وبتكبس عالسطر بتروح لعنده" width="100%"></p>
+<p align="center"><img src="docs/images/video.webp" alt="سينما بشاشتك: ألوان الفيديو بتطلع برّا إطاره وبتفرش الشاشة" width="100%"></p>
+<p align="center"><img src="docs/images/mood.webp" alt="قلّه شو مزاجك: طرب، تركيز، نوم أو دبكة، والقائمة جاهزة" width="100%"></p>
+<p align="center"><img src="docs/images/offline.webp" alt="وبلا نت كمان: نزّل الأغنية أو الفيديو لحد 4K، وشغّلهم وقت ما بدك" width="100%"></p>
+<p align="center"><img src="docs/images/devices.webp" alt="على كل أجهزتك: برنامج ويندوز، نسخة بالمتصفح، وتطبيق أندرويد" width="100%"></p>
+<p align="center"><img src="docs/images/local.webp" alt="كل شي على جهازك: بلا سيرفر وبلا حساب. سجلّك وتنزيلاتك عندك أنت" width="100%"></p>
+
+## إلك أنت
+
+| إذا كنت | صدى بيعطيك |
+|---|---|
+| 🎧 **عم تشتغل أو تدرس** | قوائم تركيز، واختصارات من لوحة المفاتيح |
+| 🎤 **بتحب تغنّي** | الكلمات كبيرة وواضحة، وبتمشي مع الصوت |
+| 🎬 **بتحب الفيديو** | مشاهدة لحد 1080p، وتنزيل لحد 4K |
+| 📶 **نتك ضعيف** | وضع توفير بياخد حوالي 0.35 MB بالدقيقة |
+
+## شغّله عندك
+
+بدك [Node.js](https://nodejs.org)، وبعدها:
 
 <div dir="ltr">
 
 ```bash
+git clone https://github.com/AbdAlm10/lahn sada
+cd sada
 npm --prefix app install
 npm --prefix desktop install
 cd desktop
-npm run build      # once, and after every change in app/
-npm run web        # in the browser: http://localhost:4747
-npm run app        # the Windows app
-npm run dist       # desktop/dist: installer + portable exe
+npm run build
+npm run app        # Windows app
+npm run web        # or in the browser
 ```
 
 </div>
 
-- **ويندوز:** `Sada-Setup` بيتثبّت، و`Sada-Portable` بيشتغل بلا تثبيت.
-- **بالمتصفح بلا أوامر:** من البرنامج نفسه: الإعدادات ← افتح بالمتصفح.
-- **أندرويد:** `npm run build:android` جوّا `app` (بدو JDK 17 و Android SDK).
+ملف التثبيت ونسخة أندرويد وباقي التفاصيل بـ[دليل المطوّر](docs/DEV.md).
 
-## كيف شغّال
-
-صفحة الويب لحالها ما بتقدر تحكي مع يوتيوب (المتصفح بيمنعها)، فمعها محرّك صغير على نفس الجهاز:
-
-- `app/`: الواجهة (Expo) وملف الاتصال بيوتيوب `src/yt/yt.js`.
-- `desktop/engine.js`: المحرّك. برنامج ويندوز بيشغّله جواته بلا أي منفذ، و`web.js` بيقدّمه للمتصفح على `localhost` فقط وبيرفض أي موقع تاني.
-
-الخطوط: Readex Pro و Reem Kufi (رخصة OFL). الأيقونات: Phosphor (MIT). الدمج: ffmpeg (GPL).
+<p align="center"><sub>الأغاني والأغلفة والكلمات بالصور تجريبية، ومرسومة خصيصاً لصدى. المشروع غير تابع ليوتيوب أو Google.</sub></p>
 
 </div>

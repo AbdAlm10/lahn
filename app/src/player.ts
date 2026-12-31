@@ -129,16 +129,16 @@ function lockScreen(t: Track) {
 
 /** Play a track. Without a queue, YouTube's radio for it becomes the queue. */
 export async function play(t: Track, queue?: Track[], localUri?: string) {
-  if (!queue && !localUri) {
-    queue = [t];
-    radio(t.id).then((r) => {
-      if (state.track?.id === t.id) set({ queue: [t, ...r.filter((x) => x.id !== t.id)] });
-    }).catch(() => {});
-  }
+  const alone = !queue && !localUri;
+  if (alone) queue = [t];
   const token = ++loadToken;
   await audioMode();
   const p = ensure();
   set({ track: t, queue: queue ?? state.queue, loading: true, error: "", position: 0, duration: t.duration, local: !!localUri, video: localUri ? false : state.video });
+  // Only now: a radio already in memory answers at once, and the line above would erase it.
+  if (alone) radio(t.id).then((r) => {
+    if (token === loadToken) set({ queue: [t, ...r.filter((x) => x.id !== t.id)] });
+  }).catch(() => {});
   addHistory({ id: t.id, title: t.title, author: t.author, duration: t.duration });
   try {
     const src = localUri ? { uri: localUri } : await audioSource(t.id);
