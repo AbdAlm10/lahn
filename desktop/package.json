@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "صدى: مشغّل موسيقى وفيديو",
   "author": "AbdAlm10",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "main": "main.js",
@@ -33,6 +34,18 @@
       {
         "from": "node_modules/ffmpeg-static/ffmpeg.exe",
         "to": "ffmpeg.exe"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "licenses/LICENSE.txt"
+      },
+      {
+        "from": "../THIRD_PARTY.md",
+        "to": "licenses/THIRD_PARTY.md"
+      },
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.exe.LICENSE",
+        "to": "licenses/ffmpeg-GPL-3.0.txt"
       }
     ],
     "win": {

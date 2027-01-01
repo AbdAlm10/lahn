@@ -26,6 +26,8 @@
 
 ## الرخص
 
+كود صدى MIT. التفاصيل بـ[THIRD_PARTY.md](../THIRD_PARTY.md).
+
 الخطوط: Readex Pro و Reem Kufi (رخصة OFL). الأيقونات: Phosphor (MIT). الدمج: ffmpeg (GPL).
 
 </div>

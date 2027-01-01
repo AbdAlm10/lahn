@@ -30,7 +30,13 @@
 | 🎬 **بتحب الفيديو** | مشاهدة لحد 1080p، وتنزيل لحد 4K |
 | 📶 **نتك ضعيف** | وضع توفير بياخد حوالي 0.35 ميغا بالدقيقة |
 
-## شغّله عندك
+## نزّله
+
+**ويندوز:** من صفحة [التنزيل](https://github.com/AbdAlm10/lahn/releases/latest)، نزّل `Sada-Setup` وشغّله. ما بدك تثبيت؟ خود `Sada-Portable`.
+
+<sub>إذا ويندوز نبّهك إنه ما بيعرف البرنامج: **More info** ← **Run anyway**. البرنامج لسا بلا توقيع رقمي مدفوع، وكوده كله هون.</sub>
+
+## أو شغّله من الكود
 
 بدك [Node.js](https://nodejs.org)، وبعدها:
 
@@ -38,10 +44,10 @@
 
 ```bash
 git clone https://github.com/AbdAlm10/lahn sada
-cd sada
-npm --prefix app install
-npm --prefix desktop install
-cd desktop
+cd sada/app
+npm install
+cd ../desktop
+npm install
 npm run build
 npm run app        # Windows app
 npm run web        # or in the browser
@@ -49,7 +55,11 @@ npm run web        # or in the browser
 
 </div>
 
-ملف التثبيت ونسخة أندرويد وباقي التفاصيل بـ[دليل المطوّر](docs/DEV.md).
+نسخة أندرويد وباقي التفاصيل بـ[دليل المطوّر](docs/DEV.md).
+
+## الرخصة
+
+الكود مفتوح برخصة [MIT](LICENSE): استخدمه وعدّله وشاركه. رخص المكوّنات بـ[THIRD_PARTY.md](THIRD_PARTY.md).
 
 <p align="center"><sub>الأغاني والأغلفة والكلمات بالصور تجريبية، ومرسومة خصيصاً لصدى. المشروع غير تابع ليوتيوب أو Google.</sub></p>
 
